@@ -1829,6 +1829,7 @@ function toggleSignup(show){
  $('#signupFields').style.display=show?'block':'none';
  authMessage('#lgErr','');authMessage('#signupErr','');
 }
+const AUTH_REDIRECT_URL='https://drkonan126.github.io/phenix-lab/';
 async function initializeAuth(){
  const config=window.PHENIX_SUPABASE_CONFIG;
  if(!config?.url||!config?.publishableKey||!window.supabase?.createClient){
@@ -1871,16 +1872,16 @@ async function createFirstAdmin(){
  if(!fullName||!/^\S+@\S+\.\S+$/.test(email)){authMessage('#setupErr','Saisissez un nom complet et une adresse e-mail valide.');return}
  if(password.length<12){authMessage('#setupErr','Le mot de passe doit contenir au moins 12 caractères.');return}
  if(password!==password2){authMessage('#setupErr','Les mots de passe ne correspondent pas.');return}
- const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{full_name:fullName}}});
+ const {data,error}=await supabaseClient.auth.signUp({email,password,options:{emailRedirectTo:AUTH_REDIRECT_URL,data:{full_name:fullName}}});
  if(error){authMessage('#setupErr','Création du compte impossible : '+error.message);return}
- authMessage('#setupErr','Compte créé. Activez votre compte comme administrateur dans Supabase SQL Editor, puis reconnectez-vous.');
+ authMessage('#setupErr','Compte créé. Confirmez votre adresse avec le lien reçu par e-mail. Vous serez renvoyé vers PHÉNIX LAB ; reconnectez-vous ensuite. Activez ce compte comme administrateur dans Supabase SQL Editor.');
 }
 async function requestAccess(){
  authMessage('#signupErr','');
  const fullName=$('#signupName').value.trim(),email=$('#signupEmail').value.trim().toLowerCase(),password=$('#signupPass').value;
  if(!fullName||!/^\S+@\S+\.\S+$/.test(email)){authMessage('#signupErr','Saisissez un nom complet et une adresse e-mail valide.');return}
  if(password.length<12){authMessage('#signupErr','Le mot de passe doit contenir au moins 12 caractères.');return}
- const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{full_name:fullName}}});
+ const {data,error}=await supabaseClient.auth.signUp({email,password,options:{emailRedirectTo:AUTH_REDIRECT_URL,data:{full_name:fullName}}});
  if(error){authMessage('#signupErr','Demande impossible : '+error.message);return}
  if(data.session)await supabaseClient.auth.signOut();
  authMessage('#signupErr','Demande envoyée. Confirmez votre adresse e-mail si nécessaire, puis attendez l’activation par l’administrateur.');

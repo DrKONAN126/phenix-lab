@@ -17,6 +17,9 @@ assert.match(html, /const IMPORTED_PATIENTS=\[\];/, 'Patient data must not be em
 assert.doesNotMatch(html, /Comptes de démonstration|phenix2026|0504343117|KOFFI/, 'Demo credentials and sample patient details must not be present');
 assert.doesNotMatch(html, /localStorage\.(getItem|setItem)\(['"]phenixlab_db/, 'Application data must not use per-browser storage');
 assert.match(html, /signInWithPassword/, 'Shared authentication must use Supabase Auth');
+assert.match(html, /emailRedirectTo:AUTH_REDIRECT_URL/, 'Signup confirmation must return to the published app URL');
+assert.equal((html.match(/emailRedirectTo:AUTH_REDIRECT_URL/g) || []).length, 2, 'Both signup flows must use the published app URL');
+assert.match(html, /const AUTH_REDIRECT_URL='https:\/\/drkonan126\.github\.io\/phenix-lab\/'/);
 assert.match(html, /cabinet_records/, 'Shared records must be loaded and saved remotely');
 assert.match(config, /https:\/\/phaqwidjauilgtdxenhr\.supabase\.co/);
 assert.match(config, /sb_publishable_/);
