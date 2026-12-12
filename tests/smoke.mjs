@@ -24,6 +24,11 @@ assert.match(html, /auth\.resend\(\{type:'signup',email,options:\{emailRedirectT
 assert.match(html, /error_code/);
 assert.match(html, /otp_expired/);
 assert.match(html, /Renvoyer le lien de confirmation/);
+assert.match(html, /onAuthStateChange\(\(event\)=>\{if\(event==='PASSWORD_RECOVERY'\)/, 'Password recovery links must be handled');
+assert.match(html, /resetPasswordForEmail\(email,\{redirectTo:AUTH_REDIRECT_URL\}\)/, 'Users must be able to request password recovery');
+assert.match(html, /updateUser\(\{password\}\)/, 'Recovery must save the new password');
+assert.match(html, /id="passwordRecovery"/);
+assert.match(html, /Mot de passe oublié/);
 assert.match(html, /cabinet_records/, 'Shared records must be loaded and saved remotely');
 assert.match(config, /https:\/\/phaqwidjauilgtdxenhr\.supabase\.co/);
 assert.match(config, /sb_publishable_/);
