@@ -1,0 +1,9 @@
+# Local patient files and exports - never commit
+*.xls
+*.xlsx
+*.csv
+*.docx
+*.json
+*.bak
+.env
+.env.*
