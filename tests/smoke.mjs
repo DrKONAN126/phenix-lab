@@ -18,8 +18,12 @@ assert.doesNotMatch(html, /Comptes de démonstration|phenix2026|0504343117|KOFFI
 assert.doesNotMatch(html, /localStorage\.(getItem|setItem)\(['"]phenixlab_db/, 'Application data must not use per-browser storage');
 assert.match(html, /signInWithPassword/, 'Shared authentication must use Supabase Auth');
 assert.match(html, /emailRedirectTo:AUTH_REDIRECT_URL/, 'Signup confirmation must return to the published app URL');
-assert.equal((html.match(/emailRedirectTo:AUTH_REDIRECT_URL/g) || []).length, 2, 'Both signup flows must use the published app URL');
+assert.equal((html.match(/emailRedirectTo:AUTH_REDIRECT_URL/g) || []).length, 3, 'Both signup flows and confirmation resends must use the published app URL');
 assert.match(html, /const AUTH_REDIRECT_URL='https:\/\/drkonan126\.github\.io\/phenix-lab\/'/);
+assert.match(html, /auth\.resend\(\{type:'signup',email,options:\{emailRedirectTo:AUTH_REDIRECT_URL\}\}\)/, 'Users must be able to request a fresh confirmation link');
+assert.match(html, /error_code/);
+assert.match(html, /otp_expired/);
+assert.match(html, /Renvoyer le lien de confirmation/);
 assert.match(html, /cabinet_records/, 'Shared records must be loaded and saved remotely');
 assert.match(config, /https:\/\/phaqwidjauilgtdxenhr\.supabase\.co/);
 assert.match(config, /sb_publishable_/);

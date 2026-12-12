@@ -243,6 +243,7 @@ tbody tr.clickable{cursor:pointer}
       <label class="f"><span>Mot de passe (12 caractères minimum)</span><input id="signupPass" type="password" autocomplete="new-password"></label>
       <button class="btn primary" style="width:100%;justify-content:center;padding:12px" onclick="requestAccess()">Envoyer ma demande</button>
       <div id="signupErr" style="color:var(--red);font-size:12px;margin-top:10px;min-height:16px"></div>
+      <button class="btn" type="button" style="width:100%;justify-content:center;margin-top:8px" onclick="resendConfirmation('signupEmail','signupErr')">Renvoyer le lien de confirmation</button>
       <button class="btn" type="button" style="width:100%;justify-content:center;margin-top:8px" onclick="toggleSignup(false)">Retour à la connexion</button>
     </div>
     <div id="firstRun" style="display:none;text-align:left">
@@ -254,6 +255,7 @@ tbody tr.clickable{cursor:pointer}
       <label class="f"><span>Confirmer le mot de passe</span><input id="setupPass2" type="password" autocomplete="new-password"></label>
       <button class="btn primary" style="width:100%;justify-content:center;padding:12px" onclick="createFirstAdmin()">Créer le compte et ouvrir l’application</button>
       <div id="setupErr" style="color:var(--red);font-size:12px;margin-top:10px;min-height:16px"></div>
+      <button class="btn" type="button" style="width:100%;justify-content:center;margin-top:8px" onclick="resendConfirmation('setupUser','setupErr')">Renvoyer le lien de confirmation</button>
     </div>
   </div>
 </div>
@@ -1837,13 +1839,27 @@ async function initializeAuth(){
   return;
  }
  supabaseClient=window.supabase.createClient(config.url,config.publishableKey);
+ const redirectParams=new URLSearchParams(location.hash.slice(1));
+ const redirectError=redirectParams.get('error_code');
+ if(redirectError){
+  history.replaceState(null,'',location.pathname+location.search);
+ }
  const {data:{session},error}=await supabaseClient.auth.getSession();
- if(error){authMessage('#lgErr','Lecture de la session impossible : '+error.message);return}
+ if(error&&!redirectError){authMessage('#lgErr','Lecture de la session impossible : '+error.message);return}
  if(session){await activateSession(session.user);return}
  const {data:hasAdmin,error:setupError}=await supabaseClient.rpc('cabinet_has_admin');
  if(setupError){authMessage('#lgErr','La base partagée doit être initialisée avec le script SQL du projet.');return}
  if(!hasAdmin){$('#loginFields').style.display='none';$('#firstRun').style.display='block'}
  else{$('#loginFields').style.display='block';$('#firstRun').style.display='none'}
+ if(redirectError==='otp_expired')authMessage(hasAdmin?'#lgErr':'#setupErr','Le lien de confirmation a expiré ou a déjà été utilisé. Saisissez l’adresse du compte et demandez un nouveau lien ; ouvrez uniquement le plus récent, une seule fois.');
+ else if(redirectError)authMessage(hasAdmin?'#lgErr':'#setupErr','La confirmation a échoué. Demandez un nouveau lien de confirmation.');
+}
+async function resendConfirmation(emailInput,messageTarget){
+ const email=$('#'+emailInput).value.trim().toLowerCase();
+ if(!/^\S+@\S+\.\S+$/.test(email)){authMessage('#'+messageTarget,'Saisissez d’abord l’adresse e-mail du compte à confirmer.');return}
+ const {error}=await supabaseClient.auth.resend({type:'signup',email,options:{emailRedirectTo:AUTH_REDIRECT_URL}});
+ if(error){authMessage('#'+messageTarget,'Renvoi impossible : '+error.message);return}
+ authMessage('#'+messageTarget,'Demande de renvoi enregistrée. Vérifiez la boîte de réception et les courriers indésirables, puis ouvrez seulement le lien du message le plus récent.');
 }
 async function activateSession(authUser){
  const {data:profile,error}=await supabaseClient.from('cabinet_members')
