@@ -865,7 +865,7 @@ PAGES.travaux=(root)=>{
  cb();
  if(state.params.open){const o=db.orders.find(x=>x.id===state.params.open);state.params={};if(o)openOrder(o.id)}
 }
-let _deb;function debRender(){clearTimeout(_deb);_deb=setTimeout(()=>{const p=$('#fq').value;render();setTimeout(()=>{$('#fq').focus();$('#fq').setSelectionRange(p.length,p.length)},0)},350)}
+let _deb;function debRender(inputId='fq'){clearTimeout(_deb);_deb=setTimeout(()=>{const input=$('#'+inputId);if(!input)return;const start=input.selectionStart??input.value.length,end=input.selectionEnd??start;render();const next=$('#'+inputId);if(next){next.focus();next.setSelectionRange(Math.min(start,next.value.length),Math.min(end,next.value.length))}},350)}
 
 function exportOrders(){if(!guard('travaux','export'))return;
  const rows=db.orders.map(o=>({numero:o.number,patient:patName(o.patientId),type:o.type,laboratoire:labName(o.labId),statut:STATUS_META[o.status].label,envoi:o.sendDate,echeance:o.dueDate,cout:orderTotal(o)}));
@@ -1039,10 +1039,11 @@ function saveQuickPatient(){if(!guard('patients','create'))return;const f=$('#qp
 /* =====================================================================
    PAGE : PATIENTS
    ===================================================================== */
+function normalizePatientSearch(value){return String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim()}
 PAGES.patients=(root)=>{
  const F=state.filters;let rows=db.patients.slice();
- const q=(F.q||'').toLowerCase();
- if(q)rows=rows.filter(p=>(p.code+p.firstName+p.lastName+p.phone+(p.extId||'')).toLowerCase().includes(q));
+ const q=normalizePatientSearch(F.patientsQ||'');
+ if(q)rows=rows.filter(p=>normalizePatientSearch([p.code,p.firstName,p.lastName,p.phone,p.extId].join(' ')).includes(q));
  rows.sort((a,b)=>b.code.localeCompare(a.code));
  const cb=()=>{const pg=paginate(rows,14,cb);
   $('#patTb').innerHTML=pg.slice.map(p=>`<tr class="clickable" onclick="openPatient('${p.id}')">
@@ -1055,7 +1056,7 @@ PAGES.patients=(root)=>{
   <div style="display:flex;gap:10px">
   ${can('patients','export')?'<button class="btn" onclick="downloadCSV(db.patients.map(p=>({code:p.code,externe:p.extId,nom:p.lastName,prenom:p.firstName,telephone:p.phone,adresse:p.address})),\'patients.csv\')">⬇ Export</button>':''}
   ${can('patients','create')?'<button class="btn primary" onclick="patientForm()">+ Nouveau patient</button>':''}</div></div>
- <div class="filters"><input id="pq" placeholder="Identifiant, nom, prénom, téléphone…" value="${esc(F.q||'')}" style="min-width:280px" oninput="state.filters.q=this.value;debRender()"></div>
+ <div class="filters"><input id="pq" placeholder="Identifiant, nom, prénom, téléphone…" value="${esc(F.patientsQ||'')}" style="min-width:280px" oninput="state.filters.patientsQ=this.value;debRender('pq')"></div>
  <div class="card" style="padding:6px 0"><div class="tblwrap"><table>
   <thead><tr><th>Identifiant</th><th>Nom & Prénom</th><th>Téléphone</th><th>ID externe</th><th>Travaux</th></tr></thead>
   <tbody id="patTb"></tbody></table></div><div id="patPager" style="padding:0 16px 8px"></div></div>`;
