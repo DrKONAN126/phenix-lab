@@ -23,6 +23,9 @@ select option{background:var(--panel);color:var(--ivory)}
 textarea{resize:vertical;min-height:70px}
 label.f{display:block;margin-bottom:14px}
 label.f>span{display:block;font-size:12px;color:var(--ivory-dim);margin-bottom:5px;text-transform:uppercase;letter-spacing:.05em}
+.patient-picker{position:relative}.patient-picker-list{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:90;display:none;max-height:240px;overflow:auto;background:var(--panel2);border:1px solid var(--gold-dark);border-radius:9px;box-shadow:var(--shadow)}
+.patient-picker-list.on{display:block}.patient-picker-list button{display:block;width:100%;padding:9px 12px;text-align:left;background:transparent;border:0;border-bottom:1px solid rgba(102,87,53,.25);color:var(--ivory);font-size:13px}
+.patient-picker-list button:hover,.patient-picker-list button:focus{background:rgba(221,184,94,.12);color:var(--gold);outline:none}.patient-picker-list .empty{padding:12px;text-align:left;font-size:12px}
 h1,h2,h3{font-weight:600}
 a{color:var(--gold)}
 /* ---------- LOGIN ---------- */
@@ -955,12 +958,13 @@ function orderForm(editId,draft){
  const o=existing||draft||null;const isEdit=!!existing;
  const items=existing?existing.items.slice():(draft?.items||[]).map(i=>({...i}));
  const fdi=['11','12','13','14','15','16','17','18','21','22','23','24','25','26','27','28','31','32','33','34','35','36','37','38','41','42','43','44','45','46','47','48'];
- const patOpts=[{v:'',l:'— Sélectionner un patient —'},...db.patients.map(p=>({v:p.id,l:`${p.code} · ${p.firstName} ${p.lastName} · ${p.phone}`}))];
+ const selectedPatient=db.patients.find(p=>p.id===o?.patientId);
+ const selectedPatientLabel=selectedPatient?`${selectedPatient.code} · ${selectedPatient.firstName} ${selectedPatient.lastName} · ${selectedPatient.phone}`:'';
  openModal(`
  <div class="mh"><h2>${isEdit?'Modifier '+o.number:'Nouveau travail prothétique'}</h2><button class="x" onclick="closeModal()">×</button></div>
  <div class="mb"><form id="ordForm">
   <div class="sect">Section A — Patient</div>
-  <div class="frow">${field('Patient',sel('patient',patOpts,o?.patientId))}
+  <div class="frow">${field('Patient',`<div class="patient-picker"><input id="patientSearch" type="text" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="patientPickerList" placeholder="Rechercher un nom, prénom, code ou téléphone…" value="${esc(selectedPatientLabel)}"><input id="patientId" type="hidden" name="patient" value="${esc(o?.patientId||'')}"><div id="patientPickerList" class="patient-picker-list" role="listbox"></div></div>`)}
    <div style="display:flex;align-items:flex-end;padding-bottom:14px">${can('patients','create')?'<button type="button" class="btn sm" onclick="quickPatient()">+ Nouveau patient</button>':''}</div></div>
   <div class="sect">Section B — Prescription</div>
   <div class="frow3">${field('Dentiste',sel('dentist',db.dentists.map(d=>({v:d.id,l:d.name})),o?.dentistId))}
@@ -986,7 +990,23 @@ function orderForm(editId,draft){
   <div class="helpnote">Le numéro de travail est généré automatiquement et de façon unique. ${isEdit?'Le numéro '+o.number+' est conservé.':'Un numéro '+db.settings.orderPrefix+'-'+new Date().getFullYear()+'-XXXX sera attribué à la validation.'}</div>
  </form></div>
  <div class="mf"><button class="btn" onclick="closeModal()">Annuler</button><button class="btn primary" onclick="saveOrder('${editId||''}')">${isEdit?'Enregistrer les modifications':'Valider le travail'}</button></div>`,true);
- window._items=items;renderItems();
+ bindPatientPicker();window._items=items;renderItems();
+}
+function bindPatientPicker(){
+ const input=$('#patientSearch'),hidden=$('#patientId'),list=$('#patientPickerList');if(!input||!hidden||!list)return;
+ const close=()=>{list.classList.remove('on');input.setAttribute('aria-expanded','false');document.removeEventListener('pointerdown',outside)};
+ const outside=e=>{if(!e.target.closest('.patient-picker'))close()};
+ const show=()=>{const query=normalizePatientSearch(input.value),terms=query.split(' ').filter(Boolean);
+  const matches=db.patients.filter(p=>{const text=patientSearchText(p);return terms.every(term=>text.includes(term))})
+   .sort((a,b)=>`${a.lastName||a.nom||''} ${a.firstName||a.prenom||''}`.localeCompare(`${b.lastName||b.nom||''} ${b.firstName||b.prenom||''}`,'fr'));
+  list.innerHTML='';
+  if(!matches.length){list.innerHTML='<div class="empty">Aucun patient correspondant.</div>'}
+  else{matches.slice(0,40).forEach(p=>{const option=document.createElement('button');option.type='button';option.setAttribute('role','option');option.dataset.patientId=p.id;option.textContent=`${p.code||''} · ${p.firstName||p.prenom||''} ${p.lastName||p.nom||''} · ${p.phone||p.telephone||''}`;option.addEventListener('click',()=>{hidden.value=p.id;input.value=option.textContent;close()});list.appendChild(option)});
+   if(matches.length>40){const note=document.createElement('div');note.className='empty';note.textContent=`${matches.length} résultats : précisez votre recherche (40 affichés).`;list.appendChild(note)}}
+  list.classList.add('on');input.setAttribute('aria-expanded','true');document.addEventListener('pointerdown',outside);
+ };
+ input.addEventListener('focus',show);input.addEventListener('input',()=>{hidden.value='';show()});
+ input.addEventListener('keydown',e=>{if(e.key==='Escape'){close()}else if(e.key==='Enter'){const first=list.querySelector('button[role="option"]');if(first){e.preventDefault();first.click()}}});
 }
 function renderItems(){const tb=$('#itTb');const it=window._items;
  tb.innerHTML=it.map((i,x)=>`<tr><td><input value="${esc(i.tooth)}" style="width:64px" onchange="_items[${x}].tooth=this.value;calcTotal()"></td>
