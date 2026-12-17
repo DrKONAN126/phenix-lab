@@ -556,7 +556,7 @@ function can(mod,act){if(!state.user)return false;const p=(db.perms[state.user.r
 function guard(mod,act){if(!can(mod,act)){toast('Action non autorisée pour votre profil','err');return false}return true}
 
 /* ---------------- État / Navigation ---------------- */
-const state={user:null,route:'dashboard',filters:{}};
+const state={user:null,route:'dashboard',params:{},filters:{}};
 const ICONS={
  dashboard:'<path d="M3 3h8v8H3zM13 3h8v5h-8zM13 12h8v9h-8zM3 15h8v6H3z"/>',
  travaux:'<path d="M12 2C8 2 6 5 6 8c0 4 2 7 3 11 .5 2 1 3 2 3s1-1 1.5-3c.5-2 1-3 1.5-3s1 1 1.5 3c.5 2 1 3 1.5 3s1.5-1 2-3c1-4 3-7 3-11 0-3-2-6-6-6-2 0-3 1-4 1s-2-1-4-1z"/>',
@@ -1039,11 +1039,17 @@ function saveQuickPatient(){if(!guard('patients','create'))return;const f=$('#qp
 /* =====================================================================
    PAGE : PATIENTS
    ===================================================================== */
-function normalizePatientSearch(value){return String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim()}
+function normalizePatientSearch(value){return String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').replace(/\s+/g,' ').trim()}
+function patientSearchText(p){return normalizePatientSearch([
+ p.code,p.firstName,p.lastName,p.phone,p.phone2,p.extId,p.address,
+ p.nom,p.prenom,p.telephone,p.identifiant,p.idExterne,
+ ...Object.values(p).filter(v=>typeof v==='string'||typeof v==='number')
+].join(' '))}
 PAGES.patients=(root)=>{
  const F=state.filters;let rows=db.patients.slice();
  const q=normalizePatientSearch(F.patientsQ||'');
- if(q)rows=rows.filter(p=>normalizePatientSearch([p.code,p.firstName,p.lastName,p.phone,p.extId].join(' ')).includes(q));
+ const terms=q.split(' ').filter(Boolean);
+ if(terms.length)rows=rows.filter(p=>{const text=patientSearchText(p);return terms.every(term=>text.includes(term))});
  rows.sort((a,b)=>b.code.localeCompare(a.code));
  const cb=()=>{const pg=paginate(rows,14,cb);
   $('#patTb').innerHTML=pg.slice.map(p=>`<tr class="clickable" onclick="openPatient('${p.id}')">
